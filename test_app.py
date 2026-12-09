@@ -2,7 +2,9 @@ import csv
 from io import StringIO
 from pathlib import Path
 from random import Random
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 try:
     from streamlit.testing.v1 import AppTest
@@ -11,7 +13,8 @@ except ModuleNotFoundError as error:
         raise
     AppTest = None
 
-from cpu import RandomCpu
+from cpu import LearnedCpu, RandomCpu
+from train_cpu import train
 from river import Phase
 
 
@@ -27,6 +30,27 @@ class CountingCpu(RandomCpu):
 
 @unittest.skipIf(AppTest is None, "Streamlitをインストールすると画面テストを実行できます")
 class AppTests(unittest.TestCase):
+    def test_loads_policy_and_plays_a_legal_action(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "policy.json"
+            train(100, 42, path)
+            with patch("cpu.POLICY_PATH", path):
+                app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
+                self.assertFalse(app.exception)
+                self.assertIsInstance(app.session_state["cpu"], LearnedCpu)
+                self.assertIn("対戦CPU　学習済み", [item.value for item in app.caption])
+                next(button for button in app.button if button.label == "1チップをベット").click().run()
+                self.assertFalse(app.exception)
+                hand = app.session_state["match"].round
+                self.assertIn(hand.phase, (Phase.FACING_RAISE, Phase.COMPLETE))
+                self.assertIsNotNone(hand.cpu_action)
+
+            with patch("cpu.POLICY_PATH", path.with_name("missing.json")):
+                app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
+                self.assertFalse(app.exception)
+                self.assertIsInstance(app.session_state["cpu"], RandomCpu)
+                self.assertIn("対戦CPU　ランダム", [item.value for item in app.caption])
+
     def test_callbacks_and_reruns(self):
         app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
         self.assertFalse(app.exception)

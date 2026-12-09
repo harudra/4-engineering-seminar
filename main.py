@@ -4,7 +4,7 @@ from collections import Counter
 
 import streamlit as st
 
-from cpu import RandomCpu
+from cpu import POLICY_PATH, LearnedCpu, RandomCpu
 from poker import Card, HAND_NAMES
 from river import Action, Match, Outcome, Phase
 
@@ -22,7 +22,10 @@ SUITS = {"S": ("♠", "スペード"), "H": ("♥", "ハート"),
 
 def restart() -> None:
     st.session_state.match = Match()
-    st.session_state.cpu = RandomCpu()
+    try:
+        st.session_state.cpu = LearnedCpu(POLICY_PATH)
+    except FileNotFoundError:
+        st.session_state.cpu = RandomCpu()
 
 
 def play(action: Action) -> None:
@@ -95,6 +98,8 @@ def main() -> None:
     result = hand.result
 
     st.title("リバーポーカー")
+    cpu_mode = "学習済み" if isinstance(st.session_state.cpu, LearnedCpu) else "ランダム"
+    st.caption(f"対戦CPU　{cpu_mode}")
     st.caption(f"ラウンド {hand.number} · アンティ 1チップ")
     with st.container(border=True):
         player_stack, pot, cpu_stack = st.columns(3)

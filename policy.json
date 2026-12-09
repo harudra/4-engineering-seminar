@@ -1,0 +1,149 @@
+{
+  "training": {
+    "seed": 42,
+    "rounds": 13030,
+    "decisions": 10000
+  },
+  "contexts": {
+    "0:1:1": {
+      "call": {
+        "mean_reward": -1.6378830083565459,
+        "count": 359
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 383
+      },
+      "raise": {
+        "mean_reward": -0.4151436031331593,
+        "count": 383
+      }
+    },
+    "0:2:1": {
+      "call": {
+        "mean_reward": -2.656862745098039,
+        "count": 306
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 334
+      },
+      "raise": {
+        "mean_reward": -2.9383561643835616,
+        "count": 292
+      }
+    },
+    "1:1:1": {
+      "call": {
+        "mean_reward": -0.7601246105919003,
+        "count": 321
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 340
+      },
+      "raise": {
+        "mean_reward": -0.21052631578947367,
+        "count": 342
+      }
+    },
+    "1:2:1": {
+      "call": {
+        "mean_reward": -2.292358803986711,
+        "count": 301
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 310
+      },
+      "raise": {
+        "mean_reward": -2.745644599303136,
+        "count": 287
+      }
+    },
+    "2:1:1": {
+      "call": {
+        "mean_reward": -0.04430379746835443,
+        "count": 316
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 372
+      },
+      "raise": {
+        "mean_reward": 0.5799457994579946,
+        "count": 369
+      }
+    },
+    "2:2:1": {
+      "call": {
+        "mean_reward": -1.6206896551724137,
+        "count": 261
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 301
+      },
+      "raise": {
+        "mean_reward": -1.5496688741721854,
+        "count": 302
+      }
+    },
+    "3:1:1": {
+      "call": {
+        "mean_reward": 1.0167597765363128,
+        "count": 358
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 344
+      },
+      "raise": {
+        "mean_reward": 1.4361111111111111,
+        "count": 360
+      }
+    },
+    "3:2:1": {
+      "call": {
+        "mean_reward": -0.021897810218978103,
+        "count": 274
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 301
+      },
+      "raise": {
+        "mean_reward": 0.40390879478827363,
+        "count": 307
+      }
+    },
+    "4:1:1": {
+      "call": {
+        "mean_reward": 1.7664233576642336,
+        "count": 411
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 366
+      },
+      "raise": {
+        "mean_reward": 2.1952380952380954,
+        "count": 420
+      }
+    },
+    "4:2:1": {
+      "call": {
+        "mean_reward": 1.7142857142857142,
+        "count": 301
+      },
+      "fold": {
+        "mean_reward": -1.0,
+        "count": 324
+      },
+      "raise": {
+        "mean_reward": 2.4591549295774646,
+        "count": 355
+      }
+    }
+  }
+}
