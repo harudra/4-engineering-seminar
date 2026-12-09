@@ -57,27 +57,31 @@ class AppTests(unittest.TestCase):
                 self.assertIsInstance(app.session_state["cpu"], RandomCpu)
                 self.assertIn("ランダムCPU", app.info[0].value)
 
-    @patch.dict(environ, {"POKER_CPU": "seminar"})
-    def test_starts_with_seminar_cpu(self):
-        class SeminarTestCpu:
+    def test_starts_with_each_member_cpu(self):
+        class MemberTestCpu:
             def choose(self, decision):
                 return Action.CALL
 
-        fake_module = ModuleType("seminar.cpu")
-        fake_module.SeminarCpu = SeminarTestCpu
         app_path = str(Path(__file__).with_name("main.py"))
-        with patch.dict(sys.modules, {"seminar.cpu": None}):
-            app = AppTest.from_file(app_path).run()
-            self.assertFalse(app.exception)
-            self.assertIsInstance(app.session_state["cpu"], RandomCpu)
-            self.assertIn("現在はランダムCPU", app.info[0].value)
+        for member in ("haruya", "yu", "yuki", "eito", "lily", "masaki"):
+            module_name = f"{member}.cpu"
+            fake_module = ModuleType(module_name)
+            fake_module.SeminarCpu = MemberTestCpu
+            with self.subTest(member=member), patch.dict(environ, {"POKER_CPU": member}):
+                with patch.dict(sys.modules, {module_name: None}):
+                    app = AppTest.from_file(app_path).run()
+                    self.assertFalse(app.exception)
+                    self.assertIsInstance(app.session_state["cpu"], RandomCpu)
+                    self.assertIn(f"{member}/cpu.py", app.info[0].value)
 
-        with patch.dict(sys.modules, {"seminar.cpu": fake_module}):
-            app = AppTest.from_file(app_path).run()
-            self.assertIsInstance(app.session_state["cpu"], SeminarTestCpu)
-            next(button for button in app.button if button.label == "1チップをベット").click().run()
-            self.assertFalse(app.exception)
-            self.assertEqual(app.session_state["match"].round.result.cpu_action, Action.CALL)
+                with patch.dict(sys.modules, {module_name: fake_module}):
+                    app = AppTest.from_file(app_path).run()
+                    self.assertFalse(app.exception)
+                    self.assertIsInstance(app.session_state["cpu"], MemberTestCpu)
+                    self.assertIn(f"対戦CPU　{member}（ゼミ自作CPU）", [item.value for item in app.caption])
+                    next(button for button in app.button if button.label == "1チップをベット").click().run()
+                    self.assertFalse(app.exception)
+                    self.assertEqual(app.session_state["match"].round.result.cpu_action, Action.CALL)
 
     @patch.dict(environ, {"POKER_CPU": "random"})
     def test_callbacks_and_reruns(self):

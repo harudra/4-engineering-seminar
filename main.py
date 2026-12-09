@@ -24,29 +24,31 @@ SUITS = {"S": ("♠", "スペード"), "H": ("♥", "ハート"),
 
 
 CODEX_CPU = "Codex（学習済み）"
-SEMINAR_CPU = "ゼミ自作CPU"
 RANDOM_CPU = "ランダムCPU"
-CPU_MODES = {"codex": CODEX_CPU, "seminar": SEMINAR_CPU, "random": RANDOM_CPU}
+MEMBERS = ("haruya", "yu", "yuki", "eito", "lily", "masaki")
+CPU_LABELS = {"codex": CODEX_CPU, "random": RANDOM_CPU}
+CPU_LABELS.update({name: f"{name}（ゼミ自作CPU）" for name in MEMBERS})
 
 
 def restart() -> None:
     st.session_state.match = Match()
     mode = st.session_state.cpu_mode
     st.session_state.cpu_notice = ""
-    st.session_state.cpu_label = mode
-    if mode == CODEX_CPU:
+    st.session_state.cpu_label = CPU_LABELS[mode]
+    if mode == "codex":
         try:
             st.session_state.cpu = LearnedCpu(POLICY_PATH)
             return
         except FileNotFoundError:
             st.session_state.cpu_notice = "Codexの方策ファイルがないため、ランダムCPUで対戦します。"
-    elif mode == SEMINAR_CPU:
+    elif mode in MEMBERS:
+        module_name = f"{mode}.cpu"
         try:
-            seminar_module = import_module("seminar.cpu")
+            seminar_module = import_module(module_name)
         except ModuleNotFoundError as error:
-            if error.name not in {"seminar", "seminar.cpu"}:
+            if error.name not in {mode, module_name}:
                 raise
-            st.session_state.cpu_notice = "ゼミ自作CPUを実装すると、ここから対戦できます。現在はランダムCPUです。"
+            st.session_state.cpu_notice = f"{mode}/cpu.py が未実装のため、現在はランダムCPUです。"
         else:
             st.session_state.cpu = seminar_module.SeminarCpu()
             return
@@ -118,9 +120,10 @@ def main() -> None:
     """)
     st.title("リバーポーカー")
     if "match" not in st.session_state:
-        mode = CPU_MODES.get(environ.get("POKER_CPU", "codex"))
-        if mode is None:
-            st.error("POKER_CPU には codex、seminar、random のいずれかを指定してください。")
+        mode = environ.get("POKER_CPU", "codex")
+        if mode not in CPU_LABELS:
+            choices = "、".join(CPU_LABELS)
+            st.error(f"POKER_CPU には {choices} のいずれかを指定してください。")
             return
         st.session_state.cpu_mode = mode
         restart()
