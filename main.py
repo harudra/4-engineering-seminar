@@ -1,10 +1,13 @@
 """Streamlit のリバー対戦画面。"""
 
 from collections import Counter
+from importlib import import_module
+from os import environ
 
 import streamlit as st
 
-from cpu import POLICY_PATH, LearnedCpu, RandomCpu
+from codex.cpu import POLICY_PATH, LearnedCpu
+from cpu import RandomCpu
 from poker import Card, HAND_NAMES
 from river import Action, Match, Outcome, Phase
 
@@ -20,12 +23,35 @@ SUITS = {"S": ("♠", "スペード"), "H": ("♥", "ハート"),
          "D": ("♦", "ダイヤ"), "C": ("♣", "クラブ")}
 
 
+CODEX_CPU = "Codex（学習済み）"
+SEMINAR_CPU = "ゼミ自作CPU"
+RANDOM_CPU = "ランダムCPU"
+CPU_MODES = {"codex": CODEX_CPU, "seminar": SEMINAR_CPU, "random": RANDOM_CPU}
+
+
 def restart() -> None:
     st.session_state.match = Match()
-    try:
-        st.session_state.cpu = LearnedCpu(POLICY_PATH)
-    except FileNotFoundError:
-        st.session_state.cpu = RandomCpu()
+    mode = st.session_state.cpu_mode
+    st.session_state.cpu_notice = ""
+    st.session_state.cpu_label = mode
+    if mode == CODEX_CPU:
+        try:
+            st.session_state.cpu = LearnedCpu(POLICY_PATH)
+            return
+        except FileNotFoundError:
+            st.session_state.cpu_notice = "Codexの方策ファイルがないため、ランダムCPUで対戦します。"
+    elif mode == SEMINAR_CPU:
+        try:
+            seminar_module = import_module("seminar.cpu")
+        except ModuleNotFoundError as error:
+            if error.name not in {"seminar", "seminar.cpu"}:
+                raise
+            st.session_state.cpu_notice = "ゼミ自作CPUを実装すると、ここから対戦できます。現在はランダムCPUです。"
+        else:
+            st.session_state.cpu = seminar_module.SeminarCpu()
+            return
+    st.session_state.cpu = RandomCpu()
+    st.session_state.cpu_label = RANDOM_CPU
 
 
 def play(action: Action) -> None:
@@ -90,16 +116,22 @@ def main() -> None:
     }
     </style>
     """)
+    st.title("リバーポーカー")
     if "match" not in st.session_state:
+        mode = CPU_MODES.get(environ.get("POKER_CPU", "codex"))
+        if mode is None:
+            st.error("POKER_CPU には codex、seminar、random のいずれかを指定してください。")
+            return
+        st.session_state.cpu_mode = mode
         restart()
+    st.caption(f"対戦CPU　{st.session_state.cpu_label}")
+    if st.session_state.cpu_notice:
+        st.info(st.session_state.cpu_notice)
 
     match = st.session_state.match
     hand = match.round
     result = hand.result
 
-    st.title("リバーポーカー")
-    cpu_mode = "学習済み" if isinstance(st.session_state.cpu, LearnedCpu) else "ランダム"
-    st.caption(f"対戦CPU　{cpu_mode}")
     st.caption(f"ラウンド {hand.number} · アンティ 1チップ")
     with st.container(border=True):
         player_stack, pot, cpu_stack = st.columns(3)

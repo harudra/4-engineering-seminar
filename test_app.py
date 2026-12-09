@@ -1,8 +1,11 @@
 import csv
+import sys
 from io import StringIO
+from os import environ
 from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
+from types import ModuleType
 import unittest
 from unittest.mock import patch
 
@@ -13,9 +16,10 @@ except ModuleNotFoundError as error:
         raise
     AppTest = None
 
-from cpu import LearnedCpu, RandomCpu
-from train_cpu import train
-from river import Phase
+from codex.cpu import LearnedCpu
+from codex.train_cpu import train
+from cpu import RandomCpu
+from river import Action, Phase
 
 
 class CountingCpu(RandomCpu):
@@ -30,30 +34,56 @@ class CountingCpu(RandomCpu):
 
 @unittest.skipIf(AppTest is None, "Streamlitをインストールすると画面テストを実行できます")
 class AppTests(unittest.TestCase):
+    @patch.dict(environ, {"POKER_CPU": "codex"})
     def test_loads_policy_and_plays_a_legal_action(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "policy.json"
             train(100, 42, path)
-            with patch("cpu.POLICY_PATH", path):
+            with patch("codex.cpu.POLICY_PATH", path):
                 app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
                 self.assertFalse(app.exception)
                 self.assertIsInstance(app.session_state["cpu"], LearnedCpu)
-                self.assertIn("対戦CPU　学習済み", [item.value for item in app.caption])
+                self.assertFalse(app.selectbox)
+                self.assertIn("対戦CPU　Codex（学習済み）", [item.value for item in app.caption])
                 next(button for button in app.button if button.label == "1チップをベット").click().run()
                 self.assertFalse(app.exception)
                 hand = app.session_state["match"].round
                 self.assertIn(hand.phase, (Phase.FACING_RAISE, Phase.COMPLETE))
                 self.assertIsNotNone(hand.cpu_action)
 
-            with patch("cpu.POLICY_PATH", path.with_name("missing.json")):
+            with patch("codex.cpu.POLICY_PATH", path.with_name("missing.json")):
                 app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
                 self.assertFalse(app.exception)
                 self.assertIsInstance(app.session_state["cpu"], RandomCpu)
-                self.assertIn("対戦CPU　ランダム", [item.value for item in app.caption])
+                self.assertIn("ランダムCPU", app.info[0].value)
 
+    @patch.dict(environ, {"POKER_CPU": "seminar"})
+    def test_starts_with_seminar_cpu(self):
+        class SeminarTestCpu:
+            def choose(self, decision):
+                return Action.CALL
+
+        fake_module = ModuleType("seminar.cpu")
+        fake_module.SeminarCpu = SeminarTestCpu
+        app_path = str(Path(__file__).with_name("main.py"))
+        with patch.dict(sys.modules, {"seminar.cpu": None}):
+            app = AppTest.from_file(app_path).run()
+            self.assertFalse(app.exception)
+            self.assertIsInstance(app.session_state["cpu"], RandomCpu)
+            self.assertIn("現在はランダムCPU", app.info[0].value)
+
+        with patch.dict(sys.modules, {"seminar.cpu": fake_module}):
+            app = AppTest.from_file(app_path).run()
+            self.assertIsInstance(app.session_state["cpu"], SeminarTestCpu)
+            next(button for button in app.button if button.label == "1チップをベット").click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state["match"].round.result.cpu_action, Action.CALL)
+
+    @patch.dict(environ, {"POKER_CPU": "random"})
     def test_callbacks_and_reruns(self):
         app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
         self.assertFalse(app.exception)
+        self.assertIsInstance(app.session_state["cpu"], RandomCpu)
         match = app.session_state["match"]
         cpu = CountingCpu()
         app.session_state["cpu"] = cpu

@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from random import Random
 
-from cpu import POLICY_PATH, RandomCpu, context_key, decision_context
-from opponent import OpponentBot, finish_round
+from codex.cpu import POLICY_PATH, RandomCpu, context_key, decision_context
+from codex.opponent import OpponentBot, finish_round
 from river import Action, Deal, RiverRound, START_STACKS
 
 
