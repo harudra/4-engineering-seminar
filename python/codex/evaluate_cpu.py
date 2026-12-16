@@ -7,9 +7,9 @@ import json
 from pathlib import Path
 from random import Random
 
-from codex.cpu import POLICY_PATH, LearnedCpu, RandomCpu
-from codex.opponent import OpponentBot, finish_round
-from river import Action, Deal, Phase, RiverRound, START_STACKS
+from python.codex.cpu import POLICY_PATH, LearnedCpu, RandomCpu
+from python.codex.opponent import OpponentBot, finish_round
+from python.river import Action, Deal, Phase, RiverRound, START_STACKS
 
 
 def deal_key(deal: Deal) -> tuple[frozenset, frozenset, frozenset]:

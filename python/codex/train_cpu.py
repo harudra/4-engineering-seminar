@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 from random import Random
 
-from codex.cpu import POLICY_PATH, RandomCpu, context_key, decision_context
-from codex.opponent import OpponentBot, finish_round
-from river import Action, Deal, RiverRound, START_STACKS
+from python.codex.cpu import POLICY_PATH, RandomCpu, context_key, decision_context
+from python.codex.opponent import OpponentBot, finish_round
+from python.river import Action, Deal, RiverRound, START_STACKS
 
 
 def train(decisions: int, seed: int, output: Path) -> int:

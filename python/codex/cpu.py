@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 from random import Random
 
-from cpu import RandomCpu
-from poker import best_hand, new_deck
-from river import Action, CpuDecision
+from python.cpu import RandomCpu
+from python.poker import best_hand, new_deck
+from python.river import Action, CpuDecision
 
 
 POLICY_PATH = Path(__file__).with_name("policy.json")

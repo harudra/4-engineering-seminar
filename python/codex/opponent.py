@@ -2,8 +2,8 @@
 
 from random import Random
 
-from poker import best_hand
-from river import Action, Phase, RiverRound, RoundResult
+from python.poker import best_hand
+from python.river import Action, Phase, RiverRound, RoundResult
 
 
 class OpponentBot:

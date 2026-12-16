@@ -16,10 +16,10 @@ except ModuleNotFoundError as error:
         raise
     AppTest = None
 
-from codex.cpu import LearnedCpu
-from codex.train_cpu import train
-from cpu import RandomCpu
-from river import Action, Phase
+from python.codex.cpu import LearnedCpu
+from python.codex.train_cpu import train
+from python.cpu import RandomCpu
+from python.river import Action, Phase
 
 
 class CountingCpu(RandomCpu):

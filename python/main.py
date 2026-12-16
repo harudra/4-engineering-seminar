@@ -6,10 +6,10 @@ from os import environ
 
 import streamlit as st
 
-from codex.cpu import POLICY_PATH, LearnedCpu
-from cpu import RandomCpu
-from poker import Card, HAND_NAMES
-from river import Action, Match, Outcome, Phase
+from python.codex.cpu import POLICY_PATH, LearnedCpu
+from python.cpu import RandomCpu
+from python.poker import Card, HAND_NAMES
+from python.river import Action, Match, Outcome, Phase
 
 
 ACTION_NAMES = {

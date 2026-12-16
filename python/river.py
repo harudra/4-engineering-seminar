@@ -7,7 +7,7 @@ from io import StringIO
 from random import Random
 from typing import TextIO
 
-from poker import Card, HAND_NAMES, best_hand, new_deck
+from python.poker import Card, HAND_NAMES, best_hand, new_deck
 
 
 class Phase(Enum):

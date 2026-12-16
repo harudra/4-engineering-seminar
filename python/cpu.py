@@ -2,7 +2,7 @@
 
 from random import Random
 
-from river import Action, CpuDecision
+from python.river import Action, CpuDecision
 
 
 class RandomCpu:

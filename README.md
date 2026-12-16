@@ -1,46 +1,162 @@
-# 情報工学ゼミ リバーポーカー
+# 情報工学ゼミ — リバーポーカー
 
-`main.py` のゲーム画面、`river.py` の対戦ルール、`poker.py` の役判定を共通で使います。
+1対1のリバーポーカーを題材に、強化学習によってCPUの意思決定を学習させ、人間と対戦できるWebゲームを開発する。
 
-| ディレクトリ | 内容 |
+これまではPythonのStreamlitでゲーム画面とCPUを実装してきた。今後はゼミのメンバーを **強化学習班（Python）** と **ゲーム開発班（React）** の2班に分け、並行して開発を進める。
+
+## 開発体制
+
+| 班 | 使用技術 | 担当 |
+|---|---|---|
+| 強化学習班 | Python | ゼミメンバーによる1からの学習モデル実装、学習・評価、CPUの行動決定処理 |
+| ゲーム開発班 | JavaScript / React | ゲーム画面、対戦進行、チップや成績の表示、Python側との接続 |
+
+作成する学習済みモデルは以下の2種類とする。
+
+- **Codex版**：既存の学習コードと学習済み方策を保存し、比較対象として使用する。
+- **ゼミ自作版**：強化学習班で協力し、学習アルゴリズム・学習処理・行動決定を1から実装する。メンバーごとに別々のモデルを作るのではなく、班で1つのモデルを作る。
+
+ランダムCPUは学習前の性能を測るための基準として残す（学習モデルには含めない）。
+
+## ディレクトリ構成
+
+```text
+.
+├── README.md
+├── python/
+│   ├── codex/           # Codex版の学習・評価コードと学習済み方策
+│   ├── human/           # ゼミ自作モデル（今後作成予定）
+│   ├── main.py          # 既存のStreamlitゲーム（動作確認・参考用）
+│   ├── river.py         # リバーポーカーのルールと対戦環境
+│   ├── poker.py         # カードと役判定
+│   ├── cpu.py           # ランダムCPU
+│   ├── pyproject.toml
+│   └── uv.lock
+└── javascript/
+    └── react-poker/     # Reactによるゲーム開発
+        ├── src/
+        ├── public/
+        └── package.json
+```
+
+## ゲーム仕様（両班共通）
+
+- リバー（共有カード5枚が公開済みの最終局面）のみを使用する。
+- 人間とCPUは手札を2枚ずつ持ち、初期残高はそれぞれ20チップとする。
+- 各ラウンド開始時に双方が1チップずつ支払う（アンティ）。
+
+1. 人間がフォールド、1チップのベット、2チップのベットから選択する。
+2. ベットされた場合、CPUがフォールド、コール、レイズから合法な行動を選択する。
+3. CPUがレイズ（人間のベット額の2倍）した場合、人間がフォールドまたはコールを選択する。
+4. フォールドした場合は相手の勝ち、コールした場合は役の強さで勝敗を決める。引き分けの場合はポットを等分する。
+5. チップを精算し、双方に2チップ以上残っていれば次のラウンドに進める。
+
+## 強化学習班
+
+既存の `python/river.py` と `python/poker.py` を共通の学習環境として利用し、Codex版のモデルとは独立してゼミ自作版を開発する。
+
+### 実装手順
+
+1. CPUに与える状態（手札2枚、共有カード5枚、人間のベット額など）の表現を設計する。
+2. 行動（フォールド・コール・レイズ）と報酬（ラウンド終了時のCPUのチップ増減）を定義する。
+3. 対戦相手となるボットを用意し、CPUが対戦を繰り返して学習する処理を実装する。
+4. 学習済みモデルを保存し、読み込んで行動を選択できるようにする。
+5. ランダムCPU、Codex版、ゼミ自作版を比較して性能を評価する。
+
+### 評価方法
+
+- 学習に使用していない配札を使用し、各CPUを同じ条件で評価する。
+- 1万回程度の対戦を目安に、平均チップ損益、勝率、行動の選択回数などを比較する。
+- 学習によってランダムCPUよりも平均チップ損益がどれだけ改善したかを確認する。
+
+Codex版の実装は参考・比較用に残し、ゼミ自作版でその学習済み方策を流用しない。
+
+## ゲーム開発班
+
+`javascript/react-poker/` でReactによるゲームを開発する。既存のStreamlitゲームを動作確認や仕様の参考として使用する。
+
+### 実装手順
+
+1. 人間の手札、CPUの伏せ札、共有カード、チップ残高、ポットを表示する画面を作成する。
+2. ベット、フォールド、コール、次のラウンドなどの操作を実装する。
+3. ゲームルールに従って対戦を進め、勝敗や対戦成績を表示する。
+4. Python側のCPUと接続し、Codex版とゼミ自作版のどちらとも対戦できるようにする。
+5. ゲームの動作確認を行い、対戦ログを記録できるようにする。
+
+最初はランダムCPUまたは仮の応答で画面を開発し、強化学習班の実装完了を待たずに進める。
+
+## 両班の連携
+
+ReactとPythonはAPIで連携する方針とする（APIは未実装）。ゲーム状態をどちらで管理するか、APIの仕様やCPUの切り替え方法は両班で決める。
+
+CPUの判断インターフェースは、既存の `river.CpuDecision` に合わせる。
+
+| 入力 | 内容 |
 |---|---|
-| [codex/](codex/) | Codexが実装した相手ボット、学習・評価コード、学習済み方策 |
-| [haruya/](haruya/)、[yu/](yu/)、[yuki/](yuki/)、[eito/](eito/)、[lily/](lily/)、[masaki/](masaki/) | 各メンバーのCPUと学習コード |
+| `hole` | CPUの手札2枚 |
+| `board` | 共有カード5枚 |
+| `human_bet` | 人間のベット額 |
+| `pot` | 現在のポット |
+| `human_chips` / `cpu_chips` | アンティ・ベット支払い後の残高 |
+| `legal_actions` | 現在選択可能な行動 |
 
-## ゲーム起動
+CPUは `fold`、`call`、`raise` のいずれかの合法手を返す。人間の伏せられた手札はCPUの判断に使用しない。
 
-リポジトリ直下で、対戦したいCPUのコマンドを実行します。
+## 起動方法
+
+以下はリポジトリのルートディレクトリから実行する。
+
+### Python版（既存のStreamlitゲーム）
 
 ```sh
-# Codexの学習済みCPU
+cd python
+uv sync
+
+# Codex版CPU
 POKER_CPU=codex uv run streamlit run main.py --server.address 127.0.0.1
 
-# ゼミメンバーが実装するCPU
-POKER_CPU=haruya uv run streamlit run main.py --server.address 127.0.0.1
-POKER_CPU=yu uv run streamlit run main.py --server.address 127.0.0.1
-POKER_CPU=yuki uv run streamlit run main.py --server.address 127.0.0.1
-POKER_CPU=eito uv run streamlit run main.py --server.address 127.0.0.1
-POKER_CPU=lily uv run streamlit run main.py --server.address 127.0.0.1
-POKER_CPU=masaki uv run streamlit run main.py --server.address 127.0.0.1
-
-# ランダムCPU
+# ランダムCPU（比較用）
 POKER_CPU=random uv run streamlit run main.py --server.address 127.0.0.1
 ```
 
-[http://127.0.0.1:8501](http://127.0.0.1:8501) を開くと、使用中のCPUが表示されます。CPUを変えるときは、実行中のサーバーを Ctrl+C で停止してから別のコマンドで起動します。`POKER_CPU` を省略するとCodex版を使います。指定したメンバーの `cpu.py` がまだない場合は、案内を表示してランダムCPUで対戦できます。
+[http://127.0.0.1:8501](http://127.0.0.1:8501) を開く。CPUを切り替える場合は Ctrl+C で停止してから起動し直す。
 
-Codex版の学習・評価方法は [codex/README.md](codex/README.md) を参照してください。
+### Codex版の学習・評価
 
-## 自作CPUを接続する
-
-1. 自分のディレクトリに `cpu.py` を作り、引数なしで生成できる `SeminarCpu` クラスを定義します。
-2. `choose(self, decision: CpuDecision) -> Action` を実装し、`decision.legal_actions` に含まれる行動を返します。型は共通の `river.py` からインポートできます。
-3. リポジトリ直下で自分の名前を指定した起動コマンドを実行します。
-
-`CpuDecision` にはCPUの手札2枚、場札5枚、相手のベット額、ポット、残高、合法手が入ります。学習コードや方策も自分のディレクトリに置けます。方策ファイルを読み込む場合は、`cpu.py` の `__file__` を基準にパスを組み立てられます。
-
-## テスト
+`python/` で実行する。
 
 ```sh
+# 同梱済みの学習済み方策を評価する
+uv run python -m codex.evaluate_cpu --rounds 10000 --seed 1729
+
+# 再学習する場合は既存の方策を上書きしないよう別ファイルに保存する
+uv run python -m codex.train_cpu --decisions 10000 --seed 42 --output /tmp/river-poker-policy.json
+uv run python -m codex.evaluate_cpu --rounds 10000 --seed 1729 --policy /tmp/river-poker-policy.json
+```
+
+詳細は [Codex版CPUのREADME](python/codex/README.md) を参照（コマンドは `python/` で実行する）。
+
+### React版
+
+```sh
+cd javascript/react-poker
+npm ci
+npm start
+```
+
+[http://localhost:3000](http://localhost:3000) を開く。現時点ではReactの初期画面であり、ゲームとPythonとの連携は今後実装する。
+
+### Pythonのテスト
+
+```sh
+cd python
 uv run python -m unittest discover -v
 ```
+
+## 最終目標
+
+- ゼミのメンバーが強化学習モデルを自分たちで実装し、学習と評価を行えること。
+- Reactで作成したゲーム上でCodex版とゼミ自作版の両方と対戦できること。
+- 学習前後の性能差を定量的に比較し、結果を説明できること。
+
+将来的には、対戦中の生体情報（心拍など）を活用したブラフ検知についても検討する。

@@ -5,10 +5,10 @@ from random import Random
 from tempfile import TemporaryDirectory
 import unittest
 
-from codex.cpu import LearnedCpu, RandomCpu, context_key, decision_context
-from codex.opponent import OpponentBot
-from river import Action, Deal, RiverRound
-from codex.train_cpu import train
+from python.codex.cpu import LearnedCpu, RandomCpu, context_key, decision_context
+from python.codex.opponent import OpponentBot
+from python.river import Action, Deal, RiverRound
+from python.codex.train_cpu import train
 
 
 class CpuTests(unittest.TestCase):

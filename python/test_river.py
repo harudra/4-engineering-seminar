@@ -4,9 +4,9 @@ from io import StringIO
 from random import Random
 import unittest
 
-from cpu import RandomCpu
-from poker import best_hand, new_deck
-from river import Action, CpuDecision, Deal, Match, Outcome, Phase, RiverRound
+from python.cpu import RandomCpu
+from python.poker import best_hand, new_deck
+from python.river import Action, CpuDecision, Deal, Match, Outcome, Phase, RiverRound
 
 
 def cards(*codes):
