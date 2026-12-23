@@ -91,6 +91,38 @@ class RoundResult:
 
 
 class RiverRound:
+    # ==========================================================
+    # RiverRound クラス概要
+    # ==========================================================
+    # リバー限定ポーカーの1ラウンドの進行を管理するクラス。
+    # プレイヤーの行動、状態遷移、勝敗判定、チップの精算を行う。
+    #
+    # 【フィールド】
+    # number          : ラウンド番号
+    # starting_stacks : 両者のゲーム開始時のチップ数
+    # deal            : 両者の手札と共有カードの情報
+    # _stacks         : 両者の現在の所持チップ数
+    # pot             : ポットに蓄積されたチップ数
+    # phase           : 現在のゲーム進行状態
+    # human_bet       : 人間の最初のベット額
+    # cpu_action      : CPUが選択した行動
+    # human_response  : CPUのレイズに対する人間の応答
+    # result          : ラウンドの勝敗・チップ増減などの結果
+    #
+    # 【メソッド】
+    # __init__()      : ラウンドの初期化とアンティの徴収
+    # stacks          : 両者の現在の所持チップ数を取得
+    # legal_actions() : 現在選択可能な行動の一覧を取得
+    # cpu_decision()   : CPUの行動決定に必要な情報を取得
+    # act()           : 行動の実行とゲーム状態の更新
+    # _pay()          : プレイヤーのチップをポットに移動
+    # _settle()       : 勝敗判定・チップの精算・結果の保存
+    #
+    # 【ゲームの進行状態（Phase）】
+    # OPENING      : 人間が最初の行動を選択する状態
+    # CPU_DECISION : CPUが行動を選択する状態
+    # FACING_RAISE : 人間がCPUのレイズに応答する状態
+    # COMPLETE     : ラウンドが終了した状態
     def __init__(self, number: int, starting_stacks: tuple[int, int], deal: Deal):
         if len(starting_stacks) != 2 or any(
             type(stack) is not int or stack < MIN_START_STACK
