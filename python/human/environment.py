@@ -57,7 +57,9 @@ class PokerEnv:
         """
         if deal is None:
             deal = Deal.shuffled(self.rng)  # WRITE ME: 配札の生成
-        hand = RiverRound(1, START_STACKS, deal)  # WRITE ME: ラウンド番号1、START_STACKS を使う
+        hand = RiverRound(
+            1, START_STACKS, deal
+        )  # WRITE ME: ラウンド番号1、START_STACKS を使う
         return hand
 
     # ==============================================================
@@ -76,7 +78,9 @@ class PokerEnv:
         if hand.phase is not Phase.CPU_DECISION:
             raise RuntimeError("CPUの手番ではありません")
 
-        cpu_rank = best_hand([*hand.deal.board, *hand.deal.cpu])[0]  # WRITE ME: CPUの役カテゴリを求める
+        cpu_rank = best_hand([*hand.deal.board, *hand.deal.cpu])[
+            0
+        ]  # WRITE ME: CPUの役カテゴリを求める
         state = (cpu_rank, hand.human_bet, hand.pot)  # WRITE ME: 3要素のタプルを作る
         return state
 
@@ -125,8 +129,7 @@ class PokerEnv:
         hand = self.hand
 
         opening_action = self.opponent.decide_action(
-            hand, 
-            hand.legal_actions()
+            hand, hand.legal_actions()
         )  # WRITE ME: 相手の先行行動を取得
         hand.act(opening_action)  # WRITE ME: 先行行動をゲームに反映
 
@@ -152,7 +155,9 @@ class PokerEnv:
         hand.act(action)  # WRITE ME: CPUの行動をゲームに反映
 
         if hand.phase is Phase.FACING_RAISE:
-            response = self.opponent.respond_to_action(hand)  # WRITE ME: 相手からレイズへの応答を取得
+            response = self.opponent.respond_to_action(
+                hand
+            )  # WRITE ME: 相手からレイズへの応答を取得
             hand.act(response)  # WRITE ME: 相手の応答をゲームに反映
 
         # このリバー限定モデルではCPUは1ハンドにつき1回だけ行動する。
@@ -181,6 +186,7 @@ class PokerEnv:
 # ==============================================================
 class _FixedOpponent:
     """テスト専用：確率ではなく指定した行動を返す。"""
+
     def __init__(self, opening=Action.BET_ONE, response=Action.CALL):
         self.opening = opening
         self.response = response
@@ -237,13 +243,13 @@ def _test(number: int) -> None:
             assert env.get_reward() == -1
     elif number == 5:
         state, info = env.reset(deal)
-        assert state == (1, 1, 3) and not info['done'] and info['reward'] == 0
+        assert state == (1, 1, 3) and not info["done"] and info["reward"] == 0
         env.opponent = _FixedOpponent(Action.FOLD)
         state, info = env.reset(deal)
-        assert state is None and info['done'] and info['reward'] == 1
+        assert state is None and info["done"] and info["reward"] == 1
         env.opponent = _FixedOpponent(Action.BET_TWO)
         state, info = env.reset(deal)
-        assert state == (1, 2, 4) and not info['done']
+        assert state == (1, 2, 4) and not info["done"]
     elif number in (6, 7):
         # 同じ固定配札で全行動を確認。相手のレイズ応答の両分岐も確認する。
         cases = (
@@ -267,13 +273,14 @@ def _test(number: int) -> None:
             else:
                 next_state, reward, done, info = env.step(action)
                 assert next_state is None and done is True
-                assert reward == expected and info['reward'] == expected
-                assert info['legal_actions'] == ()
+                assert reward == expected and info["reward"] == expected
+                assert info["legal_actions"] == ()
             assert sum(env.hand.stacks) + env.hand.pot == sum(START_STACKS)
         if number == 7:
             tie_deal = Deal(
                 board=tuple(Card(rank, "S") for rank in (10, 11, 12, 13, 14)),
-                human=(Card(2, "H"), Card(3, "D")), cpu=(Card(4, "H"), Card(5, "D")),
+                human=(Card(2, "H"), Card(3, "D")),
+                cpu=(Card(4, "H"), Card(5, "D")),
             )
             env.reset(tie_deal)
             assert env.step(Action.CALL)[1] == 0
@@ -289,7 +296,7 @@ def _smoke_test() -> None:
     for _ in range(100):
         state, info = env.reset()
         if state is None:
-            assert info['done'] and info['reward'] == 1
+            assert info["done"] and info["reward"] == 1
         else:
             action = rng.choice(env.legal_actions())
             next_state, reward, done, info = env.step(action)
