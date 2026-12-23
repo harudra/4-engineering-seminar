@@ -39,7 +39,7 @@ class AppTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "policy.json"
             train(100, 42, path)
-            with patch("codex.cpu.POLICY_PATH", path):
+            with patch("python.codex.cpu.POLICY_PATH", path):
                 app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
                 self.assertFalse(app.exception)
                 self.assertIsInstance(app.session_state["cpu"], LearnedCpu)
@@ -51,7 +51,7 @@ class AppTests(unittest.TestCase):
                 self.assertIn(hand.phase, (Phase.FACING_RAISE, Phase.COMPLETE))
                 self.assertIsNotNone(hand.cpu_action)
 
-            with patch("codex.cpu.POLICY_PATH", path.with_name("missing.json")):
+            with patch("python.codex.cpu.POLICY_PATH", path.with_name("missing.json")):
                 app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
                 self.assertFalse(app.exception)
                 self.assertIsInstance(app.session_state["cpu"], RandomCpu)
@@ -64,7 +64,7 @@ class AppTests(unittest.TestCase):
 
         app_path = str(Path(__file__).with_name("main.py"))
         for member in ("haruya", "yu", "yuki", "eito", "lily", "masaki"):
-            module_name = f"{member}.cpu"
+            module_name = f"python.{member}.cpu"
             fake_module = ModuleType(module_name)
             fake_module.SeminarCpu = MemberTestCpu
             with self.subTest(member=member), patch.dict(environ, {"POKER_CPU": member}):

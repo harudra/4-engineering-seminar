@@ -42,11 +42,12 @@ def restart() -> None:
         except FileNotFoundError:
             st.session_state.cpu_notice = "Codexの方策ファイルがないため、ランダムCPUで対戦します。"
     elif mode in MEMBERS:
-        module_name = f"{mode}.cpu"
+        member_package = f"python.{mode}"
+        module_name = f"{member_package}.cpu"
         try:
             seminar_module = import_module(module_name)
         except ModuleNotFoundError as error:
-            if error.name not in {mode, module_name}:
+            if error.name not in {member_package, module_name}:
                 raise
             st.session_state.cpu_notice = f"{mode}/cpu.py が未実装のため、現在はランダムCPUです。"
         else:
