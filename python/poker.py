@@ -20,8 +20,15 @@ def new_deck() -> list[Card]:
 
 
 HAND_NAMES = (
-    "ハイカード", "ワンペア", "ツーペア", "スリーカード", "ストレート",
-    "フラッシュ", "フルハウス", "フォーカード", "ストレートフラッシュ",
+    "ハイカード",
+    "ワンペア",
+    "ツーペア",
+    "スリーカード",
+    "ストレート",
+    "フラッシュ",
+    "フルハウス",
+    "フォーカード",
+    "ストレートフラッシュ",
 )
 
 
@@ -66,11 +73,15 @@ class HoldemHand:
     """1ハンドを管理する。座席は0と1で、ボタンがSBを兼ねる。"""
 
     def __init__(
-        self, dealer: int = 0, stacks: tuple[int, int] = (100, 100),
+        self,
+        dealer: int = 0,
+        stacks: tuple[int, int] = (100, 100),
         rng: Random | None = None,
     ):
-        if dealer not in (0, 1) or len(stacks) != 2 or any(
-            type(stack) is not int or stack < 1 for stack in stacks
+        if (
+            dealer not in (0, 1)
+            or len(stacks) != 2
+            or any(type(stack) is not int or stack < 1 for stack in stacks)
         ):
             raise ValueError("有効なボタン位置と、正の整数のスタックが2つ必要です")
 
@@ -116,7 +127,11 @@ class HoldemHand:
         target = max(self.street_bets) + increment
         cost = target - self.street_bets[seat]
         opponent_cap = self.street_bets[1 - seat] + self.stacks[1 - seat]
-        if self._aggressions < 4 and cost <= self.stacks[seat] and target <= opponent_cap:
+        if (
+            self._aggressions < 4
+            and cost <= self.stacks[seat]
+            and target <= opponent_cap
+        ):
             actions["raise" if max(self.street_bets) else "bet"] = cost
         return actions
 
@@ -147,7 +162,8 @@ class HoldemHand:
         # 一方がオールインなら、もう一方に未払いがある場合だけ選択を残す。
         if 0 in self.stacks:
             self._pending = {
-                seat for seat in self._pending
+                seat
+                for seat in self._pending
                 if self.stacks[seat] and self.street_bets[seat] < max(self.street_bets)
             }
 
@@ -159,7 +175,9 @@ class HoldemHand:
             for seat in range(2):
                 self.scores[seat] = best_hand(self.hole[seat] + self.board)
             top = max(self.scores.values())
-            self._settle(tuple(seat for seat, score in self.scores.items() if score == top))
+            self._settle(
+                tuple(seat for seat, score in self.scores.items() if score == top)
+            )
             return
 
         self.street += 1

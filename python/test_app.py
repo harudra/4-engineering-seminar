@@ -1,12 +1,12 @@
 import csv
 import sys
+import unittest
 from io import StringIO
 from os import environ
 from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
 from types import ModuleType
-import unittest
 from unittest.mock import patch
 
 try:
@@ -32,7 +32,9 @@ class CountingCpu(RandomCpu):
         return super().choose(decision)
 
 
-@unittest.skipIf(AppTest is None, "Streamlitをインストールすると画面テストを実行できます")
+@unittest.skipIf(
+    AppTest is None, "Streamlitをインストールすると画面テストを実行できます"
+)
 class AppTests(unittest.TestCase):
     @patch.dict(environ, {"POKER_CPU": "codex"})
     def test_loads_policy_and_plays_a_legal_action(self):
@@ -44,8 +46,12 @@ class AppTests(unittest.TestCase):
                 self.assertFalse(app.exception)
                 self.assertIsInstance(app.session_state["cpu"], LearnedCpu)
                 self.assertFalse(app.selectbox)
-                self.assertIn("対戦CPU　Codex（学習済み）", [item.value for item in app.caption])
-                next(button for button in app.button if button.label == "1チップをベット").click().run()
+                self.assertIn(
+                    "対戦CPU　Codex（学習済み）", [item.value for item in app.caption]
+                )
+                next(
+                    button for button in app.button if button.label == "1チップをベット"
+                ).click().run()
                 self.assertFalse(app.exception)
                 hand = app.session_state["match"].round
                 self.assertIn(hand.phase, (Phase.FACING_RAISE, Phase.COMPLETE))
@@ -67,7 +73,10 @@ class AppTests(unittest.TestCase):
             module_name = f"{member}.cpu"
             fake_module = ModuleType(module_name)
             fake_module.SeminarCpu = MemberTestCpu
-            with self.subTest(member=member), patch.dict(environ, {"POKER_CPU": member}):
+            with (
+                self.subTest(member=member),
+                patch.dict(environ, {"POKER_CPU": member}),
+            ):
                 with patch.dict(sys.modules, {module_name: None}):
                     app = AppTest.from_file(app_path).run()
                     self.assertFalse(app.exception)
@@ -78,10 +87,19 @@ class AppTests(unittest.TestCase):
                     app = AppTest.from_file(app_path).run()
                     self.assertFalse(app.exception)
                     self.assertIsInstance(app.session_state["cpu"], MemberTestCpu)
-                    self.assertIn(f"対戦CPU　{member}（ゼミ自作CPU）", [item.value for item in app.caption])
-                    next(button for button in app.button if button.label == "1チップをベット").click().run()
+                    self.assertIn(
+                        f"対戦CPU　{member}（ゼミ自作CPU）",
+                        [item.value for item in app.caption],
+                    )
+                    next(
+                        button
+                        for button in app.button
+                        if button.label == "1チップをベット"
+                    ).click().run()
                     self.assertFalse(app.exception)
-                    self.assertEqual(app.session_state["match"].round.result.cpu_action, Action.CALL)
+                    self.assertEqual(
+                        app.session_state["match"].round.result.cpu_action, Action.CALL
+                    )
 
     @patch.dict(environ, {"POKER_CPU": "random"})
     def test_callbacks_and_reruns(self):
@@ -104,8 +122,9 @@ class AppTests(unittest.TestCase):
         click("2チップをベット")
         self.assertEqual(match.round.phase, Phase.FACING_RAISE)
         self.assertEqual(match.round.stacks, (17, 15))
-        self.assertEqual({button.label for button in app.button},
-                         {"フォールド", "2チップでコール"})
+        self.assertEqual(
+            {button.label for button in app.button}, {"フォールド", "2チップでコール"}
+        )
         app.run()
         self.assertEqual(cpu.calls, 1)
         self.assertEqual(match.round.pot, 8)
@@ -116,7 +135,9 @@ class AppTests(unittest.TestCase):
         self.assertEqual(len(list(csv.DictReader(StringIO(match.csv_text())))), 1)
         click("次のラウンド")
         self.assertEqual(match.round.number, 2)
-        self.assertEqual(match.round.stacks, tuple(chips - 1 for chips in settled_stacks))
+        self.assertEqual(
+            match.round.stacks, tuple(chips - 1 for chips in settled_stacks)
+        )
         click("フォールド")
         app.run()
         self.assertFalse(app.exception)

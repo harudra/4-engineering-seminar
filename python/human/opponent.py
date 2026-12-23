@@ -7,12 +7,12 @@ BET_WEIGHTS = {
     0: [85, 10, 5],  # ハイカード
     1: [50, 40, 10],  # ワンペア
     2: [5, 80, 15],  # ツーペア
-    3: [0, 50, 50],   # スリーカード
-    4: [0, 20, 80],   # ストレート
-    5: [0, 15, 85],   # フラッシュ
-    6: [0, 10, 90],   # フルハウス
-    7: [0, 5, 95],   # フォーカード
-    8: [0, 5, 95]     # ストレートフラッシュ
+    3: [0, 50, 50],  # スリーカード
+    4: [0, 20, 80],  # ストレート
+    5: [0, 15, 85],  # フラッシュ
+    6: [0, 10, 90],  # フルハウス
+    7: [0, 5, 95],  # フォーカード
+    8: [0, 5, 95],  # ストレートフラッシュ
 }
 
 RESPONSE_WEIGHTS = {
@@ -24,8 +24,9 @@ RESPONSE_WEIGHTS = {
     5: [2, 98],
     6: [0, 100],
     7: [0, 100],
-    8: [0, 100]
+    8: [0, 100],
 }
+
 
 class OpponentBot:
     def __init__(self):
@@ -41,11 +42,7 @@ class OpponentBot:
 
         bet_weights = BET_WEIGHTS.get(strength, [0, 0, 100])
 
-        actions = [
-            Action.FOLD,
-            Action.BET_ONE,
-            Action.BET_TWO
-        ]
+        actions = [Action.FOLD, Action.BET_ONE, Action.BET_TWO]
 
         candidates = [
             (action, weight)
@@ -58,11 +55,7 @@ class OpponentBot:
         if sum(valid_weights) == 0:
             return random.choice(valid_actions)
 
-        return random.choices(
-            valid_actions,
-            weights=valid_weights,
-            k=1
-        )[0]
+        return random.choices(valid_actions, weights=valid_weights, k=1)[0]
 
     def respond_to_action(self, hand):
         """相手がレイズしたときの行動決定"""
@@ -70,10 +63,7 @@ class OpponentBot:
 
         response_weights = RESPONSE_WEIGHTS.get(strength, [0, 100])
 
-        responses = [
-            Action.FOLD,
-            Action.CALL
-        ]
+        responses = [Action.FOLD, Action.CALL]
 
         candidates = [
             (response, weight)
@@ -86,8 +76,4 @@ class OpponentBot:
         if sum(valid_weights) == 0:
             return random.choice(valid_responses)
 
-        return random.choices(
-            valid_responses,
-            weights=valid_weights,
-            k=1
-        )[0]
+        return random.choices(valid_responses, weights=valid_weights, k=1)[0]

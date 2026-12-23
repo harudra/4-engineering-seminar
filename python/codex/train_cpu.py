@@ -1,14 +1,14 @@
 """ランダム探索のチップ損益からCPUの方策を学習する。"""
 
 import argparse
-from collections import Counter
 import json
+from collections import Counter
 from pathlib import Path
 from random import Random
 
 from python.codex.cpu import POLICY_PATH, RandomCpu, context_key, decision_context
 from python.codex.opponent import OpponentBot, finish_round
-from python.river import Action, Deal, RiverRound, START_STACKS
+from python.river import START_STACKS, Action, Deal, RiverRound
 
 
 def train(decisions: int, seed: int, output: Path) -> int:

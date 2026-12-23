@@ -1,15 +1,15 @@
 """同じ未学習配札と相手の行動で、ランダムCPUと学習済みCPUを比較する。"""
 
 import argparse
+import json
 from collections import Counter
 from itertools import count
-import json
 from pathlib import Path
 from random import Random
 
 from python.codex.cpu import POLICY_PATH, LearnedCpu, RandomCpu
 from python.codex.opponent import OpponentBot, finish_round
-from python.river import Action, Deal, Phase, RiverRound, START_STACKS
+from python.river import START_STACKS, Action, Deal, Phase, RiverRound
 
 
 def deal_key(deal: Deal) -> tuple[frozenset, frozenset, frozenset]:
@@ -62,17 +62,25 @@ def evaluate(rounds: int, seed: int, policy_path: Path) -> None:
     print(f"評価 {rounds:,} ラウンド / CPU判断 {decisions:,} 回 / seed={seed}")
     print(f"重複配札の除外 {skipped:,} 件")
     for index, label in enumerate(("ランダムCPU", "学習済みCPU")):
-        per_decision = f"{decision_totals[index] / decisions:+.4f}" if decisions else "—"
+        per_decision = (
+            f"{decision_totals[index] / decisions:+.4f}" if decisions else "—"
+        )
         actions = ", ".join(
             f"{action.value}={action_counts[index][action]:,}"
             for action in (Action.FOLD, Action.CALL, Action.RAISE)
         )
-        print(f"{label}  全ラウンド平均 {totals[index] / rounds:+.4f}"
-              f"  CPU判断時平均 {per_decision}  {actions}")
-    print(f"学習済み − ランダム  全ラウンド平均 {(totals[1] - totals[0]) / rounds:+.4f}")
+        print(
+            f"{label}  全ラウンド平均 {totals[index] / rounds:+.4f}"
+            f"  CPU判断時平均 {per_decision}  {actions}"
+        )
+    print(
+        f"学習済み − ランダム  全ラウンド平均 {(totals[1] - totals[0]) / rounds:+.4f}"
+    )
     if decisions:
-        print(f"学習済み − ランダム  CPU判断時平均 "
-              f"{(decision_totals[1] - decision_totals[0]) / decisions:+.4f}")
+        print(
+            f"学習済み − ランダム  CPU判断時平均 "
+            f"{(decision_totals[1] - decision_totals[0]) / decisions:+.4f}"
+        )
 
 
 def main() -> None:
