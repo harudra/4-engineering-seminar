@@ -83,7 +83,9 @@ class QLearningAgent:
 
         # 【課題1】Qテーブルの初期化
         # ヒント：np.zeros()、Q_SHAPE、dtype=float
-        self.q_table = np.zeros(Q_SHAPE, dtype=float)  # WRITE ME: 54個のQ値を0.0で初期化
+        self.q_table = np.zeros(
+            Q_SHAPE, dtype=float
+        )  # WRITE ME: 54個のQ値を0.0で初期化
 
     @staticmethod
     def _state_index(state: State) -> tuple[int, int]:
@@ -104,7 +106,9 @@ class QLearningAgent:
         元のQテーブルにも変更が反映される。
         """
         rank_index, bet_index = self._state_index(state)
-        return self.q_table[rank_index, bet_index]  # WRITE ME: Qテーブルから該当する行を取得
+        return self.q_table[
+            rank_index, bet_index
+        ]  # WRITE ME: Qテーブルから該当する行を取得
 
     @staticmethod
     def _legal_indices(legal_actions: tuple[Action, ...]) -> np.ndarray:
@@ -131,8 +135,12 @@ class QLearningAgent:
         q_values = self.get_q_values(state)
         legal_q = q_values[legal_indices]  # WRITE ME: 合法手のQ値だけ抽出
         max_q = np.max(legal_q)  # WRITE ME: 合法手のQ値の最大値
-        candidates = legal_indices[q_values[legal_indices] == max_q]  # WRITE ME: 最大値に対応する行動軸のインデックス集合
-        index = self.rng.choice(candidates)  # WRITE ME: 最大値の候補からランダムに1つ選ぶ
+        candidates = legal_indices[
+            q_values[legal_indices] == max_q
+        ]  # WRITE ME: 最大値に対応する行動軸のインデックス集合
+        index = self.rng.choice(
+            candidates
+        )  # WRITE ME: 最大値の候補からランダムに1つ選ぶ
         return ACTIONS[int(index)]
 
     # ==============================================================
@@ -149,7 +157,9 @@ class QLearningAgent:
         """
         legal_indices = self._legal_indices(legal_actions)
         if training and self.rng.random() < self.epsilon:  # WRITE ME: 探索条件
-            index = self.rng.choice(legal_indices)  # WRITE ME: 合法手からランダムな行動インデックス
+            index = self.rng.choice(
+                legal_indices
+            )  # WRITE ME: 合法手からランダムな行動インデックス
             return ACTIONS[int(index)]
         return self.greedy_action(state, legal_actions)  # WRITE ME: 貪欲法で行動を取得
 
@@ -181,7 +191,9 @@ class QLearningAgent:
                 raise ValueError("非終端遷移には次状態が必要です")
             next_indices = self._legal_indices(next_legal_actions)
             next_values = self.get_q_values(next_state)
-            best_next_q = np.max(next_values[next_indices])  # WRITE ME: 次状態の合法手の最大Q値
+            best_next_q = np.max(
+                next_values[next_indices]
+            )  # WRITE ME: 次状態の合法手の最大Q値
             target = reward + self.gamma * best_next_q  # WRITE ME: 非終端のTDターゲット
 
         new_q = old_q + self.alpha * (target - old_q)  # WRITE ME: Q学習の更新式
@@ -193,7 +205,9 @@ class QLearningAgent:
     # ==============================================================
     def decay_epsilon(self) -> None:
         """epsilonに減衰係数を掛け、epsilon_minを下回らないようにする。"""
-        self.epsilon = max(self.epsilon * self.epsilon_decay, self.epsilon_min)  # WRITE ME: max()で下限を設定
+        self.epsilon = max(
+            self.epsilon * self.epsilon_decay, self.epsilon_min
+        )  # WRITE ME: max()で下限を設定
 
     # ==============================================================
     # 【課題6】Qテーブルの保存（.npy）
@@ -223,7 +237,9 @@ class QLearningAgent:
         path = Path(path)
         if path.suffix != ".npy":
             raise ValueError("読み込み元の拡張子は.npyにしてください")
-        loaded = np.load(path, allow_pickle=False)  # WRITE ME: ファイルからNumPy配列を読み込む
+        loaded = np.load(
+            path, allow_pickle=False
+        )  # WRITE ME: ファイルからNumPy配列を読み込む
         if loaded.shape != Q_SHAPE:
             raise ValueError("Qテーブルの形状が一致しません")
         if not np.issubdtype(loaded.dtype, np.floating) and not np.issubdtype(
@@ -232,4 +248,4 @@ class QLearningAgent:
             raise ValueError("Qテーブルは実数の数値配列である必要があります")
         if not np.all(np.isfinite(loaded)):
             raise ValueError("QテーブルにNaNまたは無限大が含まれています")
-        self.q_table = loaded.astype(np.float)  # WRITE ME: float型に変換して代入
+        self.q_table = loaded.astype(float)  # WRITE ME: float型に変換して代入
