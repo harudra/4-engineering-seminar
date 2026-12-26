@@ -249,7 +249,6 @@ def main() -> None:
     print(f"平均報酬: {summary['mean_reward']:+.4f} チップ/ハンド")
     print(f"累積報酬: {summary['total_reward']:+.0f} チップ")
     print(f"保存先: {OUTPUT_DIR}")
-    print("注意：これは学習中の成績であり、未知の対戦での性能評価ではありません。")
 
 
 if __name__ == "__main__":
