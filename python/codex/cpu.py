@@ -1,14 +1,13 @@
 """リバー対戦用のランダムCPUと学習済みCPU。"""
 
-from hashlib import sha256
 import json
+from hashlib import sha256
 from pathlib import Path
 from random import Random
 
 from python.cpu import RandomCpu
 from python.poker import best_hand, new_deck
 from python.river import Action, CpuDecision
-
 
 POLICY_PATH = Path(__file__).with_name("policy.json")
 EQUITY_SAMPLES = 50
@@ -55,7 +54,9 @@ class LearnedCpu:
             raised_context = self._contexts.get(context_key((level, bet, True)), {})
             values = {**raised_context, **values}
 
-        observed = [action for action in decision.legal_actions if action.value in values]
+        observed = [
+            action for action in decision.legal_actions if action.value in values
+        ]
         if not observed:
             return self._fallback.choose(decision)
         return max(observed, key=lambda action: values[action.value]["mean_reward"])

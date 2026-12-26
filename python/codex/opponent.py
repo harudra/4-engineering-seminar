@@ -32,7 +32,9 @@ class OpponentBot:
 
 
 def finish_round(
-    hand: RiverRound, cpu_action: Action | None, response: Action,
+    hand: RiverRound,
+    cpu_action: Action | None,
+    response: Action,
 ) -> RoundResult:
     """人間の初手が済んだラウンドを精算まで進める。"""
     if cpu_action is not None:

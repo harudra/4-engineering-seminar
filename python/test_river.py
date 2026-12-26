@@ -1,8 +1,8 @@
 import csv
+import unittest
 from dataclasses import fields
 from io import StringIO
 from random import Random
-import unittest
 
 from python.cpu import RandomCpu
 from python.poker import best_hand, new_deck
@@ -15,10 +15,14 @@ def cards(*codes):
 
 
 HUMAN_WINS = Deal(
-    cards("2S", "4H", "8D", "JC", "KS"), cards("AH", "AD"), cards("QC", "QS"),
+    cards("2S", "4H", "8D", "JC", "KS"),
+    cards("AH", "AD"),
+    cards("QC", "QS"),
 )
 BOARD_TIE = Deal(
-    cards("TS", "JS", "QS", "KS", "AS"), cards("2H", "3D"), cards("AC", "AD"),
+    cards("TS", "JS", "QS", "KS", "AS"),
+    cards("2H", "3D"),
+    cards("AC", "AD"),
 )
 
 
@@ -28,11 +32,34 @@ class RiverTests(unittest.TestCase):
             (HUMAN_WINS, (Action.FOLD,), Outcome.CPU, (19, 21), 2),
             (HUMAN_WINS, (Action.BET_TWO, Action.FOLD), Outcome.HUMAN, (21, 19), 4),
             (HUMAN_WINS, (Action.BET_TWO, Action.CALL), Outcome.HUMAN, (23, 17), 6),
-            (HUMAN_WINS, (Action.BET_ONE, Action.RAISE, Action.CALL), Outcome.HUMAN, (23, 17), 6),
-            (HUMAN_WINS, (Action.BET_TWO, Action.RAISE, Action.FOLD), Outcome.CPU, (17, 23), 8),
-            (BOARD_TIE, (Action.BET_TWO, Action.RAISE, Action.CALL), Outcome.TIE, (20, 20), 10),
-            (Deal(HUMAN_WINS.board, HUMAN_WINS.cpu, HUMAN_WINS.human),
-             (Action.BET_ONE, Action.CALL), Outcome.CPU, (18, 22), 4),
+            (
+                HUMAN_WINS,
+                (Action.BET_ONE, Action.RAISE, Action.CALL),
+                Outcome.HUMAN,
+                (23, 17),
+                6,
+            ),
+            (
+                HUMAN_WINS,
+                (Action.BET_TWO, Action.RAISE, Action.FOLD),
+                Outcome.CPU,
+                (17, 23),
+                8,
+            ),
+            (
+                BOARD_TIE,
+                (Action.BET_TWO, Action.RAISE, Action.CALL),
+                Outcome.TIE,
+                (20, 20),
+                10,
+            ),
+            (
+                Deal(HUMAN_WINS.board, HUMAN_WINS.cpu, HUMAN_WINS.human),
+                (Action.BET_ONE, Action.CALL),
+                Outcome.CPU,
+                (18, 22),
+                4,
+            ),
         )
         for deal, actions, outcome, stacks, pot in cases:
             with self.subTest(actions=actions, outcome=outcome):
@@ -93,21 +120,40 @@ class RiverTests(unittest.TestCase):
         wheel = best_hand(list(cards("AS", "2C", "3D", "4H", "5S", "9C", "TD")))
         self.assertEqual(wheel, (4, 5))
         board = cards("AS", "AC", "9D", "8H", "2S")
-        self.assertGreater(best_hand(list(board + cards("KS", "3D"))),
-                           best_hand(list(board + cards("QS", "3C"))))
+        self.assertGreater(
+            best_hand(list(board + cards("KS", "3D"))),
+            best_hand(list(board + cards("QS", "3C"))),
+        )
 
     def test_cpu_observation_and_seed(self):
         self.assertEqual(Deal.shuffled(Random(42)), Deal.shuffled(Random(42)))
         hand = RiverRound(1, (20, 20), HUMAN_WINS)
         hand.act(Action.BET_ONE)
         decision = hand.cpu_decision()
-        self.assertEqual({field.name for field in fields(CpuDecision)}, {
-            "hole", "board", "human_bet", "pot", "human_chips", "cpu_chips",
-            "legal_actions",
-        })
-        self.assertEqual((decision.hole, decision.board), (HUMAN_WINS.cpu, HUMAN_WINS.board))
-        self.assertEqual((decision.human_bet, decision.pot, decision.human_chips,
-                          decision.cpu_chips), (1, 3, 18, 19))
+        self.assertEqual(
+            {field.name for field in fields(CpuDecision)},
+            {
+                "hole",
+                "board",
+                "human_bet",
+                "pot",
+                "human_chips",
+                "cpu_chips",
+                "legal_actions",
+            },
+        )
+        self.assertEqual(
+            (decision.hole, decision.board), (HUMAN_WINS.cpu, HUMAN_WINS.board)
+        )
+        self.assertEqual(
+            (
+                decision.human_bet,
+                decision.pot,
+                decision.human_chips,
+                decision.cpu_chips,
+            ),
+            (1, 3, 18, 19),
+        )
         first, second = RandomCpu(Random(7)), RandomCpu(Random(7))
         choices = [first.choose(decision) for _ in range(40)]
         self.assertEqual(choices, [second.choose(decision) for _ in range(40)])
@@ -129,12 +175,25 @@ class RiverTests(unittest.TestCase):
         match.write_csv(output)
         rows = list(csv.DictReader(StringIO(output.getvalue())))
         self.assertEqual([row["round_number"] for row in rows], ["1", "2"])
-        self.assertEqual((rows[0]["human_bet"], rows[0]["cpu_action"],
-                          rows[0]["human_after_raise"], rows[0]["cpu_chip_delta"]),
-                         ("0", "", "", "1"))
-        self.assertEqual((rows[1]["human_bet"], rows[1]["cpu_action"],
-                          rows[1]["human_after_raise"], rows[1]["outcome"],
-                          rows[1]["cpu_chip_delta"]), ("2", "raise", "fold", "cpu_win", "3"))
+        self.assertEqual(
+            (
+                rows[0]["human_bet"],
+                rows[0]["cpu_action"],
+                rows[0]["human_after_raise"],
+                rows[0]["cpu_chip_delta"],
+            ),
+            ("0", "", "", "1"),
+        )
+        self.assertEqual(
+            (
+                rows[1]["human_bet"],
+                rows[1]["cpu_action"],
+                rows[1]["human_after_raise"],
+                rows[1]["outcome"],
+                rows[1]["cpu_chip_delta"],
+            ),
+            ("2", "raise", "fold", "cpu_win", "3"),
+        )
         for row in rows:
             self.assertEqual(len(row["board"].split()), 5)
             self.assertEqual(len(row["cpu_cards"].split()), 2)

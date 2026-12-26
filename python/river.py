@@ -7,7 +7,7 @@ from io import StringIO
 from random import Random
 from typing import TextIO
 
-from python.poker import Card, HAND_NAMES, best_hand, new_deck
+from python.poker import HAND_NAMES, Card, best_hand, new_deck
 
 
 class Phase(Enum):
@@ -49,7 +49,10 @@ class Deal:
         if (
             (len(self.board), len(self.human), len(self.cpu)) != (5, 2, 2)
             or len(set(cards)) != 9
-            or any(card.rank not in range(2, 15) or card.suit not in ("S", "H", "D", "C") for card in cards)
+            or any(
+                card.rank not in range(2, 15) or card.suit not in ("S", "H", "D", "C")
+                for card in cards
+            )
         ):
             raise ValueError("有効な共有札5枚と、両者の手札各2枚が必要です")
 
@@ -88,9 +91,42 @@ class RoundResult:
 
 
 class RiverRound:
+    # ==========================================================
+    # RiverRound クラス概要
+    # ==========================================================
+    # リバー限定ポーカーの1ラウンドの進行を管理するクラス。
+    # プレイヤーの行動、状態遷移、勝敗判定、チップの精算を行う。
+    #
+    # 【フィールド】
+    # number          : ラウンド番号
+    # starting_stacks : 両者のゲーム開始時のチップ数
+    # deal            : 両者の手札と共有カードの情報
+    # _stacks         : 両者の現在の所持チップ数
+    # pot             : ポットに蓄積されたチップ数
+    # phase           : 現在のゲーム進行状態
+    # human_bet       : 人間の最初のベット額
+    # cpu_action      : CPUが選択した行動
+    # human_response  : CPUのレイズに対する人間の応答
+    # result          : ラウンドの勝敗・チップ増減などの結果
+    #
+    # 【メソッド】
+    # __init__()      : ラウンドの初期化とアンティの徴収
+    # stacks          : 両者の現在の所持チップ数を取得
+    # legal_actions() : 現在選択可能な行動の一覧を取得
+    # cpu_decision()   : CPUの行動決定に必要な情報を取得
+    # act()           : 行動の実行とゲーム状態の更新
+    # _pay()          : プレイヤーのチップをポットに移動
+    # _settle()       : 勝敗判定・チップの精算・結果の保存
+    #
+    # 【ゲームの進行状態（Phase）】
+    # OPENING      : 人間が最初の行動を選択する状態
+    # CPU_DECISION : CPUが行動を選択する状態
+    # FACING_RAISE : 人間がCPUのレイズに応答する状態
+    # COMPLETE     : ラウンドが終了した状態
     def __init__(self, number: int, starting_stacks: tuple[int, int], deal: Deal):
         if len(starting_stacks) != 2 or any(
-            type(stack) is not int or stack < MIN_START_STACK for stack in starting_stacks
+            type(stack) is not int or stack < MIN_START_STACK
+            for stack in starting_stacks
         ):
             raise ValueError("ラウンド開始には双方に2チップ以上の整数残高が必要です")
         self.number = number
@@ -112,7 +148,8 @@ class RiverRound:
         human, cpu = self.stacks
         if self.phase is Phase.OPENING:
             bets = tuple(
-                action for action, amount in BET_AMOUNTS.items()
+                action
+                for action, amount in BET_AMOUNTS.items()
                 if min(human, cpu) >= amount
             )
             return (Action.FOLD, *bets)
@@ -128,8 +165,12 @@ class RiverRound:
         if self.phase is not Phase.CPU_DECISION:
             raise ValueError("CPUの手番ではありません")
         return CpuDecision(
-            self.deal.cpu, self.deal.board, self.human_bet, self.pot,
-            *self.stacks, self.legal_actions(),
+            self.deal.cpu,
+            self.deal.board,
+            self.human_bet,
+            self.pot,
+            *self.stacks,
+            self.legal_actions(),
         )
 
     def act(self, action: Action) -> None:
@@ -187,10 +228,18 @@ class RiverRound:
         self.pot = 0
         self.phase = Phase.COMPLETE
         self.result = RoundResult(
-            self.number, self.deal.board, self.deal.cpu, cpu_score, human_score,
-            self.human_bet, self.cpu_action, self.human_response, outcome,
+            self.number,
+            self.deal.board,
+            self.deal.cpu,
+            cpu_score,
+            human_score,
+            self.human_bet,
+            self.cpu_action,
+            self.human_response,
+            outcome,
             self._stacks[HUMAN] - self.starting_stacks[HUMAN],
-            self._stacks[CPU] - self.starting_stacks[CPU], final_pot,
+            self._stacks[CPU] - self.starting_stacks[CPU],
+            final_pot,
         )
 
 
@@ -206,7 +255,10 @@ class Match:
 
     @property
     def can_continue(self) -> bool:
-        return self.round.phase is Phase.COMPLETE and min(self.round.stacks) >= MIN_START_STACK
+        return (
+            self.round.phase is Phase.COMPLETE
+            and min(self.round.stacks) >= MIN_START_STACK
+        )
 
     def act(self, action: Action) -> None:
         self.round.act(action)
@@ -222,18 +274,33 @@ class Match:
 
     def write_csv(self, output: TextIO) -> None:
         writer = csv.writer(output)
-        writer.writerow((
-            "round_number", "board", "cpu_cards", "cpu_hand", "human_bet",
-            "cpu_action", "human_after_raise", "outcome", "cpu_chip_delta",
-        ))
+        writer.writerow(
+            (
+                "round_number",
+                "board",
+                "cpu_cards",
+                "cpu_hand",
+                "human_bet",
+                "cpu_action",
+                "human_after_raise",
+                "outcome",
+                "cpu_chip_delta",
+            )
+        )
         for result in self._results:
-            writer.writerow((
-                result.number, " ".join(map(str, result.board)),
-                " ".join(map(str, result.cpu_cards)), HAND_NAMES[result.cpu_score[0]],
-                result.human_bet, result.cpu_action.value if result.cpu_action else "",
-                result.human_response.value if result.human_response else "",
-                result.outcome.value, result.cpu_delta,
-            ))
+            writer.writerow(
+                (
+                    result.number,
+                    " ".join(map(str, result.board)),
+                    " ".join(map(str, result.cpu_cards)),
+                    HAND_NAMES[result.cpu_score[0]],
+                    result.human_bet,
+                    result.cpu_action.value if result.cpu_action else "",
+                    result.human_response.value if result.human_response else "",
+                    result.outcome.value,
+                    result.cpu_delta,
+                )
+            )
 
     def csv_text(self) -> str:
         output = StringIO(newline="")
