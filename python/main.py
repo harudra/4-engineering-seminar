@@ -1,12 +1,9 @@
 """Streamlit のリバー対戦画面。"""
 
 from collections import Counter
-from importlib import import_module
-from os import environ
 
 import streamlit as st
-from python.codex.cpu import POLICY_PATH, LearnedCpu
-from python.cpu import RandomCpu
+from python.cpu import create_cpu
 from python.poker import HAND_NAMES, Card
 from python.river import Action, Match, Outcome, Phase
 
@@ -30,41 +27,16 @@ SUITS = {
 }
 
 
-CODEX_CPU = "Codex（学習済み）"
-RANDOM_CPU = "ランダムCPU"
-MEMBERS = ("haruya", "yu", "yuki", "eito", "lily", "masaki")
-CPU_LABELS = {"codex": CODEX_CPU, "random": RANDOM_CPU}
-CPU_LABELS.update({name: f"{name}（ゼミ自作CPU）" for name in MEMBERS})
-
-
 def restart() -> None:
+    # CPUの選択・モデルの読み込みはcpu.pyに任せる。
+    try:
+        cpu = create_cpu()
+    except (OSError, ValueError) as error:
+        st.error(f"CPUの初期化に失敗しました: {error}")
+        st.stop()
+
+    st.session_state.cpu = cpu
     st.session_state.match = Match()
-    mode = st.session_state.cpu_mode
-    st.session_state.cpu_notice = ""
-    st.session_state.cpu_label = CPU_LABELS[mode]
-    if mode == "codex":
-        try:
-            st.session_state.cpu = LearnedCpu(POLICY_PATH)
-            return
-        except FileNotFoundError:
-            st.session_state.cpu_notice = (
-                "Codexの方策ファイルがないため、ランダムCPUで対戦します。"
-            )
-    elif mode in MEMBERS:
-        module_name = f"{mode}.cpu"
-        try:
-            seminar_module = import_module(module_name)
-        except ModuleNotFoundError as error:
-            if error.name not in {mode, module_name}:
-                raise
-            st.session_state.cpu_notice = (
-                f"{mode}/cpu.py が未実装のため、現在はランダムCPUです。"
-            )
-        else:
-            st.session_state.cpu = seminar_module.SeminarCpu()
-            return
-    st.session_state.cpu = RandomCpu()
-    st.session_state.cpu_label = RANDOM_CPU
 
 
 def play(action: Action) -> None:
@@ -140,16 +112,9 @@ def main() -> None:
     """)
     st.title("リバーポーカー")
     if "match" not in st.session_state:
-        mode = environ.get("POKER_CPU", "codex")
-        if mode not in CPU_LABELS:
-            choices = "、".join(CPU_LABELS)
-            st.error(f"POKER_CPU には {choices} のいずれかを指定してください。")
-            return
-        st.session_state.cpu_mode = mode
         restart()
-    st.caption(f"対戦CPU　{st.session_state.cpu_label}")
-    if st.session_state.cpu_notice:
-        st.info(st.session_state.cpu_notice)
+
+    st.caption(f"対戦CPU　{st.session_state.cpu.label}")
 
     match = st.session_state.match
     hand = match.round

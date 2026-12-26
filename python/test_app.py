@@ -1,12 +1,9 @@
 import csv
-import sys
 import unittest
 from io import StringIO
-from os import environ
 from pathlib import Path
 from random import Random
 from tempfile import TemporaryDirectory
-from types import ModuleType
 from unittest.mock import patch
 
 try:
@@ -16,9 +13,9 @@ except ModuleNotFoundError as error:
         raise
     AppTest = None
 
-from python.codex.cpu import LearnedCpu
-from python.codex.train_cpu import train
-from python.cpu import RandomCpu
+import numpy as np
+
+from python.cpu import QLearningCpu, RandomCpu
 from python.river import Action, Phase
 
 
@@ -36,18 +33,18 @@ class CountingCpu(RandomCpu):
     AppTest is None, "Streamlitをインストールすると画面テストを実行できます"
 )
 class AppTests(unittest.TestCase):
-    @patch.dict(environ, {"POKER_CPU": "codex"})
+    @patch("python.cpu.CPU_MODE", "q_learning")
     def test_loads_policy_and_plays_a_legal_action(self):
         with TemporaryDirectory() as directory:
-            path = Path(directory) / "policy.json"
-            train(100, 42, path)
-            with patch("codex.cpu.POLICY_PATH", path):
+            path = Path(directory) / "q_table.npy"
+            np.save(path, np.zeros((9, 2, 3)), allow_pickle=False)
+            with patch("python.cpu.MODEL_PATH", path):
                 app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
                 self.assertFalse(app.exception)
-                self.assertIsInstance(app.session_state["cpu"], LearnedCpu)
-                self.assertFalse(app.selectbox)
+                self.assertIsInstance(app.session_state["cpu"], QLearningCpu)
                 self.assertIn(
-                    "対戦CPU　Codex（学習済み）", [item.value for item in app.caption]
+                    "対戦CPU　Q学習AI（学習済み）",
+                    [item.value for item in app.caption],
                 )
                 next(
                     button for button in app.button if button.label == "1チップをベット"
@@ -57,51 +54,12 @@ class AppTests(unittest.TestCase):
                 self.assertIn(hand.phase, (Phase.FACING_RAISE, Phase.COMPLETE))
                 self.assertIsNotNone(hand.cpu_action)
 
-            with patch("codex.cpu.POLICY_PATH", path.with_name("missing.json")):
+            with patch("python.cpu.MODEL_PATH", path.with_name("missing.npy")):
                 app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
                 self.assertFalse(app.exception)
-                self.assertIsInstance(app.session_state["cpu"], RandomCpu)
-                self.assertIn("ランダムCPU", app.info[0].value)
+                self.assertIn("CPUの初期化に失敗", app.error[0].value)
 
-    def test_starts_with_each_member_cpu(self):
-        class MemberTestCpu:
-            def choose(self, decision):
-                return Action.CALL
-
-        app_path = str(Path(__file__).with_name("main.py"))
-        for member in ("haruya", "yu", "yuki", "eito", "lily", "masaki"):
-            module_name = f"{member}.cpu"
-            fake_module = ModuleType(module_name)
-            fake_module.SeminarCpu = MemberTestCpu
-            with (
-                self.subTest(member=member),
-                patch.dict(environ, {"POKER_CPU": member}),
-            ):
-                with patch.dict(sys.modules, {module_name: None}):
-                    app = AppTest.from_file(app_path).run()
-                    self.assertFalse(app.exception)
-                    self.assertIsInstance(app.session_state["cpu"], RandomCpu)
-                    self.assertIn(f"{member}/cpu.py", app.info[0].value)
-
-                with patch.dict(sys.modules, {module_name: fake_module}):
-                    app = AppTest.from_file(app_path).run()
-                    self.assertFalse(app.exception)
-                    self.assertIsInstance(app.session_state["cpu"], MemberTestCpu)
-                    self.assertIn(
-                        f"対戦CPU　{member}（ゼミ自作CPU）",
-                        [item.value for item in app.caption],
-                    )
-                    next(
-                        button
-                        for button in app.button
-                        if button.label == "1チップをベット"
-                    ).click().run()
-                    self.assertFalse(app.exception)
-                    self.assertEqual(
-                        app.session_state["match"].round.result.cpu_action, Action.CALL
-                    )
-
-    @patch.dict(environ, {"POKER_CPU": "random"})
+    @patch("python.cpu.CPU_MODE", "random")
     def test_callbacks_and_reruns(self):
         app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
         self.assertFalse(app.exception)
