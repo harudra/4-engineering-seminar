@@ -37,9 +37,7 @@ class QLearningCpu:
         state = (hand_rank, decision.human_bet, decision.pot)
 
         # 評価モードのため探索も学習も行わない。
-        return self.agent.select_action(
-            state, decision.legal_actions, training=False
-        )
+        return self.agent.select_action(state, decision.legal_actions, training=False)
 
 
 def create_cpu() -> RandomCpu | QLearningCpu:

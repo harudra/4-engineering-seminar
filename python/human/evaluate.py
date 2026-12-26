@@ -1,4 +1,3 @@
-
 """演習：学習済みAIとランダムAIを同じ対戦条件で比較する。"""
 
 import random
@@ -26,8 +25,7 @@ def _todo(number: int) -> Never:
 
 # 【課題1】ランダムAI
 def random_action(
-    legal_actions: tuple[Action, ...],
-    rng: np.random.Generator
+    legal_actions: tuple[Action, ...], rng: np.random.Generator
 ) -> Action:
     """合法手の中から等確率で1つ選ぶ。"""
     if not legal_actions:
@@ -41,10 +39,7 @@ def random_action(
 
 # 【課題2】1ハンドの評価
 def play_episode(
-    env: PokerEnv,
-    deal: Deal,
-    policy: Policy,
-    opponent_seed: int
+    env: PokerEnv, deal: Deal, policy: Policy, opponent_seed: int
 ) -> tuple[float, bool]:
     """
     指定配札で対戦し、
@@ -68,18 +63,14 @@ def play_episode(
     next_state, reward, done, info = env.step(action)  # WRITE ME: 行動を実行
 
     if not done or next_state is not None:
-        raise RuntimeError(
-            "リバー限定ではCPUの行動後に終了する"
-        )
+        raise RuntimeError("リバー限定ではCPUの行動後に終了する")
 
     return float(reward), True
 
 
 # 【課題3】学習済みAIとランダムAIを比較
 def evaluate(
-    agent: QLearningAgent,
-    episodes: int,
-    seed: int
+    agent: QLearningAgent, episodes: int, seed: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     同一配札・相手の乱数で比較し、
@@ -102,7 +93,9 @@ def evaluate(
 
     def learned_policy(state, legal_actions):
         # ヒント：training=Falseならε探索を行わない。
-        return agent.select_action(state, legal_actions, training=False)  # WRITE ME: 学習済みAIの行動選択
+        return agent.select_action(
+            state, legal_actions, training=False
+        )  # WRITE ME: 学習済みAIの行動選択
 
     def random_policy(state, legal_actions):
         return random_action(legal_actions, baseline_rng)
@@ -111,21 +104,22 @@ def evaluate(
 
     try:
         for i in range(episodes):
-
             # 両AIで共通の配札を生成
             deal = Deal.shuffled(deal_rng)
 
             # 相手ボットに共通の乱数シードを設定
             opponent_seed = opponent_rng.getrandbits(64)
 
-            learned_rewards[i], learned_acted = play_episode(env, deal, learned_policy, opponent_seed)
+            learned_rewards[i], learned_acted = play_episode(
+                env, deal, learned_policy, opponent_seed
+            )
 
-            random_rewards[i], random_acted = play_episode(env, deal, random_policy, opponent_seed)
+            random_rewards[i], random_acted = play_episode(
+                env, deal, random_policy, opponent_seed
+            )
 
             if learned_acted != random_acted:
-                raise RuntimeError(
-                    "相手の先行行動が一致していません"
-                )
+                raise RuntimeError("相手の先行行動が一致していません")
 
             acted[i] = learned_acted
 
@@ -136,23 +130,14 @@ def evaluate(
 
 
 # 【課題4】評価指標の計算
-def summarize(
-    rewards: np.ndarray,
-    acted: np.ndarray
-) -> dict:
+def summarize(rewards: np.ndarray, acted: np.ndarray) -> dict:
     """
     全ハンドの平均・累積報酬、勝率、
     CPUが行動した場合の平均報酬を計算する。
     """
 
-    if (
-        rewards.ndim != 1
-        or rewards.size == 0
-        or rewards.shape != acted.shape
-    ):
-        raise ValueError(
-            "同じ長さの空でない1次元配列が必要です"
-        )
+    if rewards.ndim != 1 or rewards.size == 0 or rewards.shape != acted.shape:
+        raise ValueError("同じ長さの空でない1次元配列が必要です")
 
     mean_reward = np.mean(rewards)  # WRITE ME: 平均報酬
 
@@ -160,17 +145,15 @@ def summarize(
 
     win_rate = np.mean(rewards > 0)  # WRITE ME: 報酬が正のハンドの割合
 
-    decision_mean = np.mean(rewards[acted]) if np.any(acted) else None  # WRITE ME: CPU行動時の平均報酬
+    decision_mean = (
+        np.mean(rewards[acted]) if np.any(acted) else None
+    )  # WRITE ME: CPU行動時の平均報酬
 
     return {
         "mean_reward": float(mean_reward),
         "total_reward": float(total_reward),
         "win_rate": float(win_rate),
-        "decision_mean": (
-            None
-            if decision_mean is None
-            else float(decision_mean)
-        ),
+        "decision_mean": (None if decision_mean is None else float(decision_mean)),
     }
 
 
@@ -185,24 +168,13 @@ def main() -> None:
     before = agent.q_table.copy()
 
     # 評価の実行
-    learned, baseline, acted = evaluate(
-        agent,
-        EPISODES,
-        SEED
-    )
+    learned, baseline, acted = evaluate(agent, EPISODES, SEED)
 
     # 評価中にQテーブルが変更されていないことを確認
-    np.testing.assert_array_equal(
-        agent.q_table,
-        before
-    )
+    np.testing.assert_array_equal(agent.q_table, before)
 
     # 両AIの評価結果を表示
-    for name, rewards in (
-        ("学習済みAI", learned),
-        ("ランダムAI", baseline)
-    ):
-
+    for name, rewards in (("学習済みAI", learned), ("ランダムAI", baseline)):
         result = summarize(rewards, acted)
 
         print(f"\n--- {name} ---")
@@ -223,20 +195,11 @@ def main() -> None:
     print(f"平均報酬の改善量: {improvement:+.4f} チップ/ハンド")
 
     # 評価結果の保存
-    OUTPUT_PATH.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     np.savetxt(
         OUTPUT_PATH,
-        np.column_stack((
-            np.arange(1, EPISODES + 1),
-            learned,
-            baseline,
-            acted,
-            diff
-        )),
+        np.column_stack((np.arange(1, EPISODES + 1), learned, baseline, acted, diff)),
         delimiter=",",
         header="episode,learned_reward,random_reward,acted,difference",
         comments="",
